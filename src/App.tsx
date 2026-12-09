@@ -38,6 +38,7 @@ import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
 import Kanban from "./pages/Kanban";
 import Calendar from "./pages/Calendar";
+import TeamMembers from "./pages/TeamMembers";
 import "./App.css";
 
 const navigation = [
@@ -809,6 +810,12 @@ function App() {
           /* FUNCTIONAL CALENDAR PAGE */
 
           <Calendar />
+
+        ) : activePage === "Team Members" ? (
+
+          /* FUNCTIONAL TEAM MEMBERS PAGE */
+
+          <TeamMembers />
 
         ) : (
 

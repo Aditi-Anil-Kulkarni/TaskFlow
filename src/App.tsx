@@ -37,6 +37,7 @@ import {
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
 import Kanban from "./pages/Kanban";
+import Calendar from "./pages/Calendar";
 import "./App.css";
 
 const navigation = [
@@ -802,6 +803,12 @@ function App() {
           /* FUNCTIONAL KANBAN BOARD */
 
           <Kanban />
+
+        ) : activePage === "Calendar" ? (
+
+          /* FUNCTIONAL CALENDAR PAGE */
+
+          <Calendar />
 
         ) : (
 

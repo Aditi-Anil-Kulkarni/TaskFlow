@@ -36,6 +36,7 @@ import {
 
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
+import Kanban from "./pages/Kanban";
 import "./App.css";
 
 const navigation = [
@@ -795,6 +796,12 @@ function App() {
           /* FUNCTIONAL TASK MANAGEMENT PAGE */
 
           <Tasks />
+
+        ) : activePage === "Kanban Board" ? (
+
+          /* FUNCTIONAL KANBAN BOARD */
+
+          <Kanban />
 
         ) : (
 

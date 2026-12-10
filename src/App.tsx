@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   LayoutDashboard,
@@ -9,39 +9,42 @@ import {
   CalendarDays,
   Users,
   Activity,
-  Bell,
   Search,
-  Plus,
-  ArrowUpRight,
-  ArrowDownRight,
-  Clock,
-  MoreHorizontal,
-  CircleCheck,
-  CircleAlert,
   Menu,
   X,
+  Undo2,
+  Redo2,
+  LogOut,
+  LockKeyhole,
+  User,
 } from "lucide-react";
-
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  CartesianGrid,
-  XAxis,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
 
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
 import Kanban from "./pages/Kanban";
 import Calendar from "./pages/Calendar";
 import TeamMembers from "./pages/TeamMembers";
+import ActivityPage from "./pages/Activity";
+import Dashboard from "./pages/Dashboard";
+
+import { useTaskStore } from "./store/taskStore";
+
+import NotificationCenter, {
+  TeamPresence,
+} from "./components/NotificationCenter";
+
 import "./App.css";
 
-const navigation = [
+type Role = "Admin" | "Project Manager" | "Team Member";
+
+type UserSession = {
+  name: string;
+  role: Role;
+};
+
+const SESSION_KEY = "taskflow-session";
+
+const allNavigation = [
   { name: "Dashboard", icon: LayoutDashboard },
   { name: "Projects", icon: FolderKanban },
   { name: "My Tasks", icon: CheckSquare },
@@ -51,235 +54,325 @@ const navigation = [
   { name: "Activity", icon: Activity },
 ];
 
-const weeklyData = [
-  { day: "Mon", completed: 12, created: 8 },
-  { day: "Tue", completed: 19, created: 12 },
-  { day: "Wed", completed: 15, created: 10 },
-  { day: "Thu", completed: 25, created: 15 },
-  { day: "Fri", completed: 21, created: 13 },
-  { day: "Sat", completed: 30, created: 18 },
-  { day: "Sun", completed: 27, created: 14 },
-];
+const rolePermissions: Record<Role, string[]> = {
+  Admin: [
+    "Dashboard",
+    "Projects",
+    "My Tasks",
+    "Kanban Board",
+    "Calendar",
+    "Team Members",
+    "Activity",
+  ],
+  "Project Manager": [
+    "Dashboard",
+    "Projects",
+    "My Tasks",
+    "Kanban Board",
+    "Calendar",
+    "Team Members",
+    "Activity",
+  ],
+  "Team Member": [
+    "Dashboard",
+    "My Tasks",
+    "Kanban Board",
+    "Calendar",
+    "Activity",
+  ],
+};
 
-const projectData = [
-  { name: "Completed", value: 35, color: "#7158e2" },
-  { name: "In Progress", value: 40, color: "#38bdf8" },
-  { name: "Pending", value: 25, color: "#fbbf24" },
-];
-
-const projects = [
-  {
-    name: "Website Redesign",
-    category: "Design",
-    progress: 78,
-    color: "#7158e2",
-    status: "On Track",
-  },
-  {
-    name: "Mobile Application",
-    category: "Development",
-    progress: 52,
-    color: "#0ea5e9",
-    status: "In Progress",
-  },
-  {
-    name: "Marketing Campaign",
-    category: "Marketing",
-    progress: 90,
-    color: "#10b981",
-    status: "On Track",
-  },
-  {
-    name: "Healthcare Platform",
-    category: "Development",
-    progress: 35,
-    color: "#f59e0b",
-    status: "At Risk",
-  },
-];
-
-const activities = [
-  {
-    name: "Sarah Johnson",
-    action: "completed",
-    task: "Homepage UI Design",
-    time: "10 minutes ago",
-    color: "#e9ddff",
-  },
-  {
-    name: "Michael Chen",
-    action: "created",
-    task: "API Integration",
-    time: "35 minutes ago",
-    color: "#dbeafe",
-  },
-  {
-    name: "Emily Davis",
-    action: "updated",
-    task: "Mobile App Design",
-    time: "1 hour ago",
-    color: "#fce7f3",
-  },
-  {
-    name: "Alex Morgan",
-    action: "commented on",
-    task: "Project Requirements",
-    time: "2 hours ago",
-    color: "#d1fae5",
-  },
-];
-
-function StatCard({
-  title,
-  value,
-  change,
-  positive,
-  icon: Icon,
-  iconColor,
-  iconBg,
+function LoginScreen({
+  onLogin,
 }: {
-  title: string;
-  value: string;
-  change: string;
-  positive: boolean;
-  icon: typeof FolderKanban;
-  iconColor: string;
-  iconBg: string;
+  onLogin: (session: UserSession) => void;
 }) {
+  const [name, setName] = useState("Aditi Kulkarni");
+  const [role, setRole] = useState<Role>("Admin");
+
+  const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!name.trim()) {
+      alert("Please enter your name.");
+      return;
+    }
+
+    onLogin({ name: name.trim(), role });
+  };
+
   return (
-    <div className="stat-card">
-      <div className="stat-top">
-        <span>{title}</span>
-
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "24px",
+        background: "linear-gradient(135deg, #f4f1ff, #f8faff, #eef7ff)",
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "430px",
+          padding: "38px",
+          borderRadius: "20px",
+          background: "#fff",
+          boxShadow: "0 18px 60px rgba(42,35,90,0.12)",
+        }}
+      >
         <div
-          className="stat-icon"
-          style={{ color: iconColor, background: iconBg }}
+          style={{
+            width: "54px",
+            height: "54px",
+            borderRadius: "15px",
+            background: "#7158e2",
+            color: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            marginBottom: "22px",
+          }}
         >
-          <Icon size={20} />
+          <CheckSquare size={28} />
         </div>
-      </div>
 
-      <h2>{value}</h2>
+        <h1 style={{ fontSize: "29px", color: "#242238", marginBottom: "8px" }}>
+          Welcome to TaskFlow
+        </h1>
+        <p style={{ color: "#858397", marginBottom: "28px" }}>
+          Sign in to manage projects and collaborate with your team.
+        </p>
 
-      <div className="stat-change">
-        {positive ? (
-          <ArrowUpRight size={15} className="positive" />
-        ) : (
-          <ArrowDownRight size={15} className="negative" />
-        )}
+        <form onSubmit={handleLogin}>
+          <label style={{ display: "block", fontWeight: 600, marginBottom: "8px" }}>
+            <User size={15} /> Your name
+          </label>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Enter your name"
+            required
+            style={{
+              width: "100%",
+              padding: "13px",
+              border: "1px solid #e5e3ed",
+              borderRadius: "9px",
+              marginBottom: "20px",
+              boxSizing: "border-box",
+            }}
+          />
 
-        <span className={positive ? "positive" : "negative"}>
-          {change}
-        </span>
+          <label style={{ display: "block", fontWeight: 600, marginBottom: "8px" }}>
+            <LockKeyhole size={15} /> Select your role
+          </label>
+          <select
+            value={role}
+            onChange={(event) => setRole(event.target.value as Role)}
+            style={{
+              width: "100%",
+              padding: "13px",
+              border: "1px solid #e5e3ed",
+              borderRadius: "9px",
+              marginBottom: "24px",
+              background: "#fff",
+              boxSizing: "border-box",
+            }}
+          >
+            <option value="Admin">Admin</option>
+            <option value="Project Manager">Project Manager</option>
+            <option value="Team Member">Team Member</option>
+          </select>
 
-        <span className="muted"> vs last month</span>
+          <button
+            type="submit"
+            style={{
+              width: "100%",
+              padding: "14px",
+              border: "none",
+              borderRadius: "9px",
+              background: "#7158e2",
+              color: "#fff",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Sign In to TaskFlow →
+          </button>
+        </form>
+
+        <p style={{ fontSize: "12px", color: "#9996a8", textAlign: "center", marginTop: "22px" }}>
+          Demo authentication · Choose a role to explore
+        </p>
       </div>
     </div>
   );
 }
 
 function App() {
+  const [session, setSession] = useState<UserSession | null>(() => {
+    try {
+      const saved = localStorage.getItem(SESSION_KEY);
+      return saved ? (JSON.parse(saved) as UserSession) : null;
+    } catch {
+      return null;
+    }
+  });
+
   const [activePage, setActivePage] = useState("Dashboard");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [search, setSearch] = useState("");
 
+  const undo = useTaskStore((state) => state.undo);
+  const redo = useTaskStore((state) => state.redo);
+  const canUndo = useTaskStore((state) => state.canUndo);
+  const canRedo = useTaskStore((state) => state.canRedo);
+
+  const allowedPages = session ? rolePermissions[session.role] : [];
+  const navigation = allNavigation.filter((item) =>
+    allowedPages.includes(item.name)
+  );
+
+  useEffect(() => {
+    if (session) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    const handleKeyboardShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+
+      const isTyping =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
+        target?.isContentEditable;
+
+      if (isTyping || !(event.ctrlKey || event.metaKey)) return;
+
+      if (event.key.toLowerCase() === "z" && event.shiftKey) {
+        event.preventDefault();
+        redo();
+      } else if (event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        undo();
+      } else if (event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        redo();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyboardShortcut);
+    return () => window.removeEventListener("keydown", handleKeyboardShortcut);
+  }, [undo, redo]);
+
+  const handleLogin = (newSession: UserSession) => {
+    setSession(newSession);
+    setActivePage("Dashboard");
+  };
+
+  const handleLogout = () => {
+    setSession(null);
+    setActivePage("Dashboard");
+    setMobileMenu(false);
+  };
+
+  const openPage = (page: string) => {
+    if (allowedPages.includes(page)) {
+      setActivePage(page);
+      setMobileMenu(false);
+    }
+  };
+
+  if (!session) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
+
   return (
     <div className="app-shell">
-
-      {/* SIDEBAR */}
-
-      <aside
-        className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}
-      >
+      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
-
           <div className="brand-logo">
             <CheckSquare size={23} />
           </div>
-
           <span>
             Task<span className="brand-accent">Flow</span>
           </span>
-
           <button
             className="mobile-close"
             onClick={() => setMobileMenu(false)}
           >
             <X size={20} />
           </button>
-
         </div>
 
         <div className="workspace-label">
-          WORKSPACE
+          WORKSPACE · {session.role.toUpperCase()}
         </div>
 
         <nav className="sidebar-nav">
-
           {navigation.map((item) => {
             const Icon = item.icon;
 
             return (
               <button
                 key={item.name}
-                className={`nav-item ${
-                  activePage === item.name ? "active" : ""
-                }`}
-                onClick={() => {
-                  setActivePage(item.name);
-                  setMobileMenu(false);
-                }}
+                className={`nav-item ${activePage === item.name ? "active" : ""}`}
+                onClick={() => openPage(item.name)}
               >
                 <Icon size={19} />
-
                 <span>{item.name}</span>
-
-                {item.name === "My Tasks" && (
-                  <span className="nav-count">8</span>
-                )}
-
               </button>
             );
           })}
-
         </nav>
 
         <div className="sidebar-bottom">
-
           <div className="upgrade-card">
-
             <div className="upgrade-icon">✦</div>
-
             <h4>Boost your productivity</h4>
-
-            <p>
-              Keep your team organized and accomplish
-              more together.
-            </p>
-
-            <button onClick={() => setActivePage("Projects")}>
-              Explore workspace
-            </button>
-
+            <p>Keep your team organized and accomplish more together.</p>
+            {allowedPages.includes("Projects") && (
+              <button onClick={() => openPage("Projects")}>
+                Explore workspace
+              </button>
+            )}
           </div>
 
           <div className="profile">
-
             <div className="avatar avatar-purple">
-              AK
+              {session.name
+                .split(" ")
+                .map((part) => part[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
             </div>
-
             <div className="profile-info">
-              <strong>Aditi Kulkarni</strong>
-              <span>Administrator</span>
+              <strong>{session.name}</strong>
+              <span>{session.role}</span>
             </div>
-
-            <MoreHorizontal size={20} />
-
+            <button
+              type="button"
+              title="Log out"
+              aria-label="Log out"
+              onClick={handleLogout}
+              style={{
+                border: "none",
+                background: "transparent",
+                color: "#77758a",
+                cursor: "pointer",
+                padding: "6px",
+              }}
+            >
+              <LogOut size={18} />
+            </button>
           </div>
-
         </div>
-
       </aside>
 
       {mobileMenu && (
@@ -289,564 +382,127 @@ function App() {
         />
       )}
 
-      {/* MAIN CONTENT */}
-
       <main className="main-area">
-
-        {/* HEADER */}
-
         <header className="topbar">
-
           <div className="topbar-left">
-
             <button
               className="mobile-menu"
               onClick={() => setMobileMenu(true)}
             >
               <Menu size={22} />
             </button>
-
             <div className="breadcrumb">
               Workspace <span>/</span>
               <strong>{activePage}</strong>
             </div>
-
           </div>
 
           <div className="topbar-right">
+            <button
+              type="button"
+              title="Undo (Ctrl + Z)"
+              aria-label="Undo"
+              disabled={!canUndo}
+              onClick={undo}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "9px 11px",
+                border: "1px solid #e9e8f0",
+                borderRadius: "9px",
+                background: "#fff",
+                color: canUndo ? "#55536a" : "#c4c2ce",
+                cursor: canUndo ? "pointer" : "not-allowed",
+                opacity: canUndo ? 1 : 0.5,
+              }}
+            >
+              <Undo2 size={17} />
+              <span>Undo</span>
+            </button>
+
+            <button
+              type="button"
+              title="Redo (Ctrl + Y)"
+              aria-label="Redo"
+              disabled={!canRedo}
+              onClick={redo}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "9px 11px",
+                border: "1px solid #e9e8f0",
+                borderRadius: "9px",
+                background: "#fff",
+                color: canRedo ? "#55536a" : "#c4c2ce",
+                cursor: canRedo ? "pointer" : "not-allowed",
+                opacity: canRedo ? 1 : 0.5,
+              }}
+            >
+              <Redo2 size={17} />
+              <span>Redo</span>
+            </button>
+
+            <TeamPresence />
 
             <div className="search-box">
-
               <Search size={17} />
-
               <input
                 placeholder="Search anything..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(event) => setSearch(event.target.value)}
               />
-
               <kbd>⌘ K</kbd>
-
             </div>
 
-            <button
-              className="notification-button"
-              aria-label="Notifications"
-            >
-              <Bell size={19} />
-              <span className="notification-dot" />
-            </button>
+            <NotificationCenter />
 
             <div className="avatar avatar-purple top-avatar">
-              AK
+              {session.name
+                .split(" ")
+                .map((part) => part[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
             </div>
-
           </div>
-
         </header>
 
-        {/* PAGE ROUTING */}
-
         {activePage === "Dashboard" ? (
-
-          /* DASHBOARD PAGE */
-
-          <div className="dashboard-content">
-
-            <section className="welcome-section">
-
-              <div>
-
-                <div className="welcome-date">
-                  WEDNESDAY, DECEMBER 09, 2026
-                </div>
-
-                <h1>
-                  Good evening, Aditi <span>✦</span>
-                </h1>
-
-                <p>
-                  Here's what's happening with your
-                  projects today.
-                </p>
-
-              </div>
-
-              <button
-                className="primary-button"
-                onClick={() => setActivePage("Projects")}
-              >
-                <Plus size={18} />
-                New Project
-              </button>
-
-            </section>
-
-            {/* STATISTICS */}
-
-            <section className="stats-grid">
-
-              <StatCard
-                title="Total Projects"
-                value="24"
-                change="+12.5%"
-                positive={true}
-                icon={FolderKanban}
-                iconColor="#7158e2"
-                iconBg="#eeeaff"
-              />
-
-              <StatCard
-                title="Total Tasks"
-                value="186"
-                change="+8.2%"
-                positive={true}
-                icon={CheckSquare}
-                iconColor="#0ea5e9"
-                iconBg="#e0f2fe"
-              />
-
-              <StatCard
-                title="Completed Tasks"
-                value="124"
-                change="+18.4%"
-                positive={true}
-                icon={CircleCheck}
-                iconColor="#10b981"
-                iconBg="#d1fae5"
-              />
-
-              <StatCard
-                title="Overdue Tasks"
-                value="12"
-                change="-4.2%"
-                positive={true}
-                icon={CircleAlert}
-                iconColor="#f59e0b"
-                iconBg="#fef3c7"
-              />
-
-            </section>
-
-            {/* CHARTS */}
-
-            <section className="charts-grid">
-
-              <div className="panel performance-panel">
-
-                <div className="panel-heading">
-
-                  <div>
-                    <h3>Task Performance</h3>
-                    <p>
-                      Track your team's productivity over time
-                    </p>
-                  </div>
-
-                  <select
-                    defaultValue="This Week"
-                    className="period-select"
-                  >
-                    <option>This Week</option>
-                    <option>This Month</option>
-                  </select>
-
-                </div>
-
-                <div className="chart-legend">
-
-                  <span>
-                    <i className="legend-dot purple-dot" />
-                    Completed Tasks
-                  </span>
-
-                  <span>
-                    <i className="legend-dot blue-dot" />
-                    New Tasks
-                  </span>
-
-                </div>
-
-                <div className="area-chart">
-
-                  <ResponsiveContainer width="100%" height="100%">
-
-                    <AreaChart data={weeklyData}>
-
-                      <defs>
-
-                        <linearGradient
-                          id="purpleGradient"
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
-                        >
-                          <stop
-                            offset="0%"
-                            stopColor="#7158e2"
-                            stopOpacity={0.2}
-                          />
-
-                          <stop
-                            offset="95%"
-                            stopColor="#7158e2"
-                            stopOpacity={0}
-                          />
-                        </linearGradient>
-
-                        <linearGradient
-                          id="blueGradient"
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
-                        >
-                          <stop
-                            offset="0%"
-                            stopColor="#38bdf8"
-                            stopOpacity={0.15}
-                          />
-
-                          <stop
-                            offset="95%"
-                            stopColor="#38bdf8"
-                            stopOpacity={0}
-                          />
-                        </linearGradient>
-
-                      </defs>
-
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        vertical={false}
-                        stroke="#edf0f5"
-                      />
-
-                      <XAxis
-                        dataKey="day"
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{
-                          fill: "#9299a8",
-                          fontSize: 12,
-                        }}
-                      />
-
-                      <Tooltip />
-
-                      <Area
-                        type="monotone"
-                        dataKey="completed"
-                        stroke="#7158e2"
-                        strokeWidth={2.5}
-                        fill="url(#purpleGradient)"
-                      />
-
-                      <Area
-                        type="monotone"
-                        dataKey="created"
-                        stroke="#38bdf8"
-                        strokeWidth={2.5}
-                        fill="url(#blueGradient)"
-                      />
-
-                    </AreaChart>
-
-                  </ResponsiveContainer>
-
-                </div>
-
-              </div>
-
-              <div className="panel distribution-panel">
-
-                <div className="panel-heading">
-
-                  <div>
-                    <h3>Task Distribution</h3>
-                    <p>Current task status overview</p>
-                  </div>
-
-                  <MoreHorizontal size={21} />
-
-                </div>
-
-                <div className="donut-wrapper">
-
-                  <ResponsiveContainer width="100%" height="100%">
-
-                    <PieChart>
-
-                      <Pie
-                        data={projectData}
-                        dataKey="value"
-                        innerRadius={65}
-                        outerRadius={88}
-                        paddingAngle={5}
-                        stroke="none"
-                      >
-
-                        {projectData.map((entry) => (
-                          <Cell
-                            key={entry.name}
-                            fill={entry.color}
-                          />
-                        ))}
-
-                      </Pie>
-
-                    </PieChart>
-
-                  </ResponsiveContainer>
-
-                  <div className="donut-center">
-                    <strong>186</strong>
-                    <span>Total Tasks</span>
-                  </div>
-
-                </div>
-
-                <div className="distribution-legend">
-
-                  {projectData.map((item) => (
-                    <div key={item.name}>
-
-                      <span>
-                        <i style={{ background: item.color }} />
-                        {item.name}
-                      </span>
-
-                      <strong>{item.value}%</strong>
-
-                    </div>
-                  ))}
-
-                </div>
-
-              </div>
-
-            </section>
-
-            {/* PROJECTS AND ACTIVITIES */}
-
-            <section className="bottom-grid">
-
-              <div className="panel projects-panel">
-
-                <div className="panel-heading">
-
-                  <div>
-                    <h3>Recent Projects</h3>
-                    <p>
-                      Overview of your ongoing projects
-                    </p>
-                  </div>
-
-                  <button
-                    className="text-button"
-                    onClick={() => setActivePage("Projects")}
-                  >
-                    View all →
-                  </button>
-
-                </div>
-
-                <div className="project-list">
-
-                  {projects.map((project) => (
-
-                    <div
-                      className="project-row"
-                      key={project.name}
-                    >
-
-                      <div className="project-details">
-
-                        <div
-                          className="project-color"
-                          style={{ background: project.color }}
-                        />
-
-                        <div>
-                          <strong>{project.name}</strong>
-                          <span>{project.category}</span>
-                        </div>
-
-                      </div>
-
-                      <div className="progress-area">
-
-                        <div className="progress-label">
-                          <span>{project.progress}%</span>
-                        </div>
-
-                        <div className="progress-track">
-
-                          <div
-                            className="progress-fill"
-                            style={{
-                              width: `${project.progress}%`,
-                              background: project.color,
-                            }}
-                          />
-
-                        </div>
-
-                      </div>
-
-                      <span
-                        className={`status-pill ${
-                          project.status === "At Risk"
-                            ? "risk"
-                            : "on-track"
-                        }`}
-                      >
-                        {project.status}
-                      </span>
-
-                    </div>
-
-                  ))}
-
-                </div>
-
-              </div>
-
-              <div className="panel activity-panel">
-
-                <div className="panel-heading">
-
-                  <div>
-                    <h3>Recent Activity</h3>
-                    <p>Latest team updates</p>
-                  </div>
-
-                  <button
-                    className="text-button"
-                    onClick={() => setActivePage("Activity")}
-                  >
-                    View all →
-                  </button>
-
-                </div>
-
-                <div className="activity-list">
-
-                  {activities.map((activity, index) => (
-
-                    <div
-                      className="activity-row"
-                      key={index}
-                    >
-
-                      <div
-                        className="avatar activity-avatar"
-                        style={{ background: activity.color }}
-                      >
-                        {activity.name
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")}
-                      </div>
-
-                      <div className="activity-details">
-
-                        <p>
-                          <strong>{activity.name}</strong>{" "}
-                          {activity.action}{" "}
-                          <b>{activity.task}</b>
-                        </p>
-
-                        <span>
-                          <Clock size={12} />
-                          {activity.time}
-                        </span>
-
-                      </div>
-
-                    </div>
-
-                  ))}
-
-                </div>
-
-              </div>
-
-            </section>
-
-            <footer className="footer">
-              <span>
-                © 2026 TaskFlow. All rights reserved.
-              </span>
-
-              <span>
-                Made for productive teams ✦
-              </span>
-            </footer>
-
-          </div>
-
-        ) : activePage === "Projects" ? (
-
-          /* FUNCTIONAL PROJECTS PAGE */
-
+          <Dashboard
+            userName={session.name}
+            onNavigate={openPage}
+          />
+        ) : activePage === "Projects" && allowedPages.includes("Projects") ? (
           <Projects />
-
         ) : activePage === "My Tasks" ? (
-
-          /* FUNCTIONAL TASK MANAGEMENT PAGE */
-
           <Tasks />
-
         ) : activePage === "Kanban Board" ? (
-
-          /* FUNCTIONAL KANBAN BOARD */
-
           <Kanban />
-
         ) : activePage === "Calendar" ? (
-
-          /* FUNCTIONAL CALENDAR PAGE */
-
           <Calendar />
-
-        ) : activePage === "Team Members" ? (
-
-          /* FUNCTIONAL TEAM MEMBERS PAGE */
-
+        ) : activePage === "Team Members" &&
+          allowedPages.includes("Team Members") ? (
           <TeamMembers />
-
+        ) : activePage === "Activity" ? (
+          <ActivityPage />
         ) : (
-
-          /* OTHER MODULES - TO BE DEVELOPED */
-
           <div className="placeholder-page">
-
             <div className="placeholder-icon">
               <LayoutDashboard size={30} />
             </div>
-
-            <h2>{activePage}</h2>
-
-            <p>
-              This workspace module is coming next.
-              Your navigation is working!
-            </p>
-
+            <h2>Page not available</h2>
+            <p>Your current role does not have access to this section.</p>
             <button
               className="primary-button"
-              onClick={() => setActivePage("Dashboard")}
+              onClick={() => openPage("Dashboard")}
             >
               Back to Dashboard
             </button>
-
           </div>
-
         )}
-
       </main>
-
     </div>
   );
 }

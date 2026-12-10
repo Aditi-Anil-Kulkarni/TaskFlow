@@ -34,6 +34,10 @@ button {
 .sidebar {
   width: 250px;
   min-width: 250px;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
   background: #fff;
   border-right: 1px solid #eceef4;
   display: flex;
@@ -824,4 +828,40 @@ button {
     gap: 10px;
     flex-wrap: wrap;
   }
+}
+
+/* ===== SIDEBAR SCROLLING FIX ===== */
+
+.sidebar {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #d8d3ee transparent;
+}
+
+.sidebar-nav {
+  flex-shrink: 0;
+}
+
+.sidebar-bottom {
+  flex-shrink: 0;
+  margin-top: auto;
+}
+
+/* Custom scrollbar for Chrome and Edge */
+.sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: #d8d3ee;
+  border-radius: 10px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: #7158e2;
 }

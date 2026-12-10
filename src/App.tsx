@@ -17,6 +17,14 @@ import {
   LogOut,
   LockKeyhole,
   User,
+  UserRound,
+  Mail,
+  Phone,
+  Briefcase,
+  Building2,
+  Save,
+  Pencil,
+  ArrowLeft,
 } from "lucide-react";
 
 import Projects from "./pages/Projects";
@@ -42,7 +50,26 @@ type UserSession = {
   role: Role;
 };
 
+type UserProfile = {
+  name: string;
+  email: string;
+  phone: string;
+  jobTitle: string;
+  department: string;
+  bio: string;
+};
+
 const SESSION_KEY = "taskflow-session";
+const PROFILE_KEY = "taskflow-user-profile";
+
+const defaultProfile: UserProfile = {
+  name: "Aditi Kulkarni",
+  email: "",
+  phone: "",
+  jobTitle: "Project Contributor",
+  department: "Medical Electronics",
+  bio: "Working on collaborative projects and productivity.",
+};
 
 const allNavigation = [
   { name: "Dashboard", icon: LayoutDashboard },
@@ -52,6 +79,7 @@ const allNavigation = [
   { name: "Calendar", icon: CalendarDays },
   { name: "Team Members", icon: Users },
   { name: "Activity", icon: Activity },
+  { name: "My Profile", icon: UserRound },
 ];
 
 const rolePermissions: Record<Role, string[]> = {
@@ -63,6 +91,7 @@ const rolePermissions: Record<Role, string[]> = {
     "Calendar",
     "Team Members",
     "Activity",
+    "My Profile",
   ],
   "Project Manager": [
     "Dashboard",
@@ -72,6 +101,7 @@ const rolePermissions: Record<Role, string[]> = {
     "Calendar",
     "Team Members",
     "Activity",
+    "My Profile",
   ],
   "Team Member": [
     "Dashboard",
@@ -79,6 +109,7 @@ const rolePermissions: Record<Role, string[]> = {
     "Kanban Board",
     "Calendar",
     "Activity",
+    "My Profile",
   ],
 };
 
@@ -141,6 +172,7 @@ function LoginScreen({
         <h1 style={{ fontSize: "29px", color: "#242238", marginBottom: "8px" }}>
           Welcome to TaskFlow
         </h1>
+
         <p style={{ color: "#858397", marginBottom: "28px" }}>
           Sign in to manage projects and collaborate with your team.
         </p>
@@ -149,6 +181,7 @@ function LoginScreen({
           <label style={{ display: "block", fontWeight: 600, marginBottom: "8px" }}>
             <User size={15} /> Your name
           </label>
+
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -167,6 +200,7 @@ function LoginScreen({
           <label style={{ display: "block", fontWeight: 600, marginBottom: "8px" }}>
             <LockKeyhole size={15} /> Select your role
           </label>
+
           <select
             value={role}
             onChange={(event) => setRole(event.target.value as Role)}
@@ -202,10 +236,397 @@ function LoginScreen({
           </button>
         </form>
 
-        <p style={{ fontSize: "12px", color: "#9996a8", textAlign: "center", marginTop: "22px" }}>
+        <p
+          style={{
+            fontSize: "12px",
+            color: "#9996a8",
+            textAlign: "center",
+            marginTop: "22px",
+          }}
+        >
           Demo authentication · Choose a role to explore
         </p>
       </div>
+    </div>
+  );
+}
+
+function ProfilePage({
+  profile,
+  role,
+  onSave,
+  onCancel,
+}: {
+  profile: UserProfile;
+  role: Role;
+  onSave: (profile: UserProfile) => void;
+  onCancel: () => void;
+}) {
+  const [form, setForm] = useState<UserProfile>({ ...profile });
+
+  const updateField = (field: keyof UserProfile, value: string) => {
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  };
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!form.name.trim()) {
+      alert("Full name is required.");
+      return;
+    }
+
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      alert("Please enter a valid email address.");
+      return;
+    }
+
+    if (form.phone && !/^[0-9+\-\s()]{7,20}$/.test(form.phone)) {
+      alert("Please enter a valid phone number.");
+      return;
+    }
+
+    onSave({
+      ...form,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      jobTitle: form.jobTitle.trim(),
+      department: form.department.trim(),
+      bio: form.bio.trim(),
+    });
+  };
+
+  const initials = form.name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const fieldStyle: React.CSSProperties = {
+    width: "100%",
+    padding: "12px 14px",
+    border: "1px solid #e5e3ed",
+    borderRadius: "9px",
+    fontSize: "14px",
+    background: "#fff",
+    boxSizing: "border-box",
+    outlineColor: "#7158e2",
+  };
+
+  const labelStyle: React.CSSProperties = {
+    display: "block",
+    fontSize: "13px",
+    fontWeight: 600,
+    color: "#48465a",
+    marginBottom: "8px",
+  };
+
+  return (
+    <div
+      style={{
+        padding: "28px",
+        maxWidth: "1050px",
+        margin: "0 auto",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "12px",
+          marginBottom: "25px",
+        }}
+      >
+        <div>
+          <div style={{ color: "#88869a", fontSize: "12px", marginBottom: "7px" }}>
+            ACCOUNT SETTINGS
+          </div>
+          <h1 style={{ color: "#28263b", fontSize: "26px", margin: 0 }}>
+            My Profile
+          </h1>
+          <p style={{ color: "#88869a", fontSize: "14px", marginTop: "7px" }}>
+            View and update your personal information.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onCancel}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            border: "1px solid #e5e3ed",
+            borderRadius: "9px",
+            background: "#fff",
+            padding: "10px 15px",
+            cursor: "pointer",
+            color: "#55536a",
+          }}
+        >
+          <ArrowLeft size={16} />
+          Back
+        </button>
+      </div>
+
+      <div
+        style={{
+          background: "#fff",
+          border: "1px solid #eeedf3",
+          borderRadius: "16px",
+          padding: "25px",
+          marginBottom: "20px",
+          display: "flex",
+          alignItems: "center",
+          gap: "20px",
+          flexWrap: "wrap",
+        }}
+      >
+        <div
+          style={{
+            width: "76px",
+            height: "76px",
+            borderRadius: "50%",
+            background: "#7158e2",
+            color: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "25px",
+            fontWeight: 700,
+          }}
+        >
+          {initials || "U"}
+        </div>
+
+        <div style={{ flex: 1 }}>
+          <h2 style={{ margin: "0 0 5px", color: "#28263b", fontSize: "21px" }}>
+            {form.name || "Your Name"}
+          </h2>
+          <p style={{ margin: "0 0 7px", color: "#88869a", fontSize: "14px" }}>
+            {form.jobTitle || "Job Title"}
+          </p>
+          <span
+            style={{
+              display: "inline-block",
+              background: "#eeeaff",
+              color: "#7158e2",
+              padding: "5px 11px",
+              borderRadius: "20px",
+              fontSize: "12px",
+              fontWeight: 600,
+            }}
+          >
+            {role}
+          </span>
+        </div>
+
+        <div style={{ color: "#88869a", fontSize: "12px" }}>
+          <UserRound size={16} style={{ verticalAlign: "middle", marginRight: "5px" }} />
+          Account profile
+        </div>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          background: "#fff",
+          border: "1px solid #eeedf3",
+          borderRadius: "16px",
+          padding: "25px",
+        }}
+      >
+        <h3 style={{ margin: "0 0 22px", color: "#28263b" }}>
+          Personal Information
+        </h3>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+            gap: "20px",
+          }}
+        >
+          <div>
+            <label style={labelStyle}>
+              <User size={14} style={{ verticalAlign: "middle", marginRight: "6px" }} />
+              Full Name *
+            </label>
+            <input
+              style={fieldStyle}
+              value={form.name}
+              onChange={(event) => updateField("name", event.target.value)}
+              placeholder="Enter full name"
+              required
+              maxLength={80}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>
+              <Mail size={14} style={{ verticalAlign: "middle", marginRight: "6px" }} />
+              Email Address
+            </label>
+            <input
+              style={fieldStyle}
+              type="email"
+              value={form.email}
+              onChange={(event) => updateField("email", event.target.value)}
+              placeholder="Enter email address"
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>
+              <Phone size={14} style={{ verticalAlign: "middle", marginRight: "6px" }} />
+              Phone Number
+            </label>
+            <input
+              style={fieldStyle}
+              type="tel"
+              value={form.phone}
+              onChange={(event) => updateField("phone", event.target.value)}
+              placeholder="Enter phone number"
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>
+              <Briefcase size={14} style={{ verticalAlign: "middle", marginRight: "6px" }} />
+              Job Title
+            </label>
+            <input
+              style={fieldStyle}
+              value={form.jobTitle}
+              onChange={(event) => updateField("jobTitle", event.target.value)}
+              placeholder="Enter job title"
+              maxLength={80}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>
+              <Building2 size={14} style={{ verticalAlign: "middle", marginRight: "6px" }} />
+              Department
+            </label>
+            <input
+              style={fieldStyle}
+              value={form.department}
+              onChange={(event) => updateField("department", event.target.value)}
+              placeholder="Enter department"
+              maxLength={80}
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Account Role</label>
+            <input
+              style={{
+                ...fieldStyle,
+                background: "#f6f5fa",
+                color: "#77758a",
+              }}
+              value={role}
+              readOnly
+            />
+          </div>
+        </div>
+
+        <div style={{ marginTop: "22px" }}>
+          <label style={labelStyle}>About Me</label>
+          <textarea
+            style={{
+              ...fieldStyle,
+              minHeight: "110px",
+              resize: "vertical",
+              fontFamily: "inherit",
+            }}
+            value={form.bio}
+            onChange={(event) => updateField("bio", event.target.value)}
+            placeholder="Write a short introduction about yourself..."
+            maxLength={500}
+          />
+          <p
+            style={{
+              textAlign: "right",
+              color: "#9996a8",
+              fontSize: "11px",
+              marginTop: "5px",
+            }}
+          >
+            {form.bio.length}/500 characters
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: "12px",
+            flexWrap: "wrap",
+            marginTop: "20px",
+            borderTop: "1px solid #eeedf3",
+            paddingTop: "20px",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setForm({ ...profile })}
+            style={{
+              padding: "11px 18px",
+              border: "1px solid #e5e3ed",
+              borderRadius: "9px",
+              background: "#fff",
+              color: "#55536a",
+              cursor: "pointer",
+            }}
+          >
+            Reset
+          </button>
+
+          <button
+            type="button"
+            onClick={onCancel}
+            style={{
+              padding: "11px 18px",
+              border: "1px solid #e5e3ed",
+              borderRadius: "9px",
+              background: "#fff",
+              color: "#55536a",
+              cursor: "pointer",
+            }}
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "11px 20px",
+              border: "none",
+              borderRadius: "9px",
+              background: "#7158e2",
+              color: "#fff",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            <Save size={16} />
+            Save Changes
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -217,6 +638,17 @@ function App() {
       return saved ? (JSON.parse(saved) as UserSession) : null;
     } catch {
       return null;
+    }
+  });
+
+  const [profile, setProfile] = useState<UserProfile>(() => {
+    try {
+      const saved = localStorage.getItem(PROFILE_KEY);
+      return saved
+        ? { ...defaultProfile, ...(JSON.parse(saved) as Partial<UserProfile>) }
+        : defaultProfile;
+    } catch {
+      return defaultProfile;
     }
   });
 
@@ -241,6 +673,10 @@ function App() {
       localStorage.removeItem(SESSION_KEY);
     }
   }, [session]);
+
+  useEffect(() => {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  }, [profile]);
 
   useEffect(() => {
     const handleKeyboardShortcut = (event: KeyboardEvent) => {
@@ -271,6 +707,12 @@ function App() {
   }, [undo, redo]);
 
   const handleLogin = (newSession: UserSession) => {
+    const savedProfile = {
+      ...profile,
+      name: newSession.name,
+    };
+
+    setProfile(savedProfile);
     setSession(newSession);
     setActivePage("Dashboard");
   };
@@ -281,12 +723,34 @@ function App() {
     setMobileMenu(false);
   };
 
+  const handleProfileSave = (updatedProfile: UserProfile) => {
+    setProfile(updatedProfile);
+
+    if (session) {
+      setSession({
+        ...session,
+        name: updatedProfile.name,
+      });
+    }
+
+    alert("Your profile has been updated successfully.");
+    setActivePage("Dashboard");
+  };
+
   const openPage = (page: string) => {
     if (allowedPages.includes(page)) {
       setActivePage(page);
       setMobileMenu(false);
     }
   };
+
+  const initials = profile.name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   if (!session) {
     return <LoginScreen onLogin={handleLogin} />;
@@ -299,9 +763,11 @@ function App() {
           <div className="brand-logo">
             <CheckSquare size={23} />
           </div>
+
           <span>
             Task<span className="brand-accent">Flow</span>
           </span>
+
           <button
             className="mobile-close"
             onClick={() => setMobileMenu(false)}
@@ -321,7 +787,9 @@ function App() {
             return (
               <button
                 key={item.name}
-                className={`nav-item ${activePage === item.name ? "active" : ""}`}
+                className={`nav-item ${
+                  activePage === item.name ? "active" : ""
+                }`}
                 onClick={() => openPage(item.name)}
               >
                 <Icon size={19} />
@@ -336,6 +804,7 @@ function App() {
             <div className="upgrade-icon">✦</div>
             <h4>Boost your productivity</h4>
             <p>Keep your team organized and accomplish more together.</p>
+
             {allowedPages.includes("Projects") && (
               <button onClick={() => openPage("Projects")}>
                 Explore workspace
@@ -343,35 +812,63 @@ function App() {
             )}
           </div>
 
-          <div className="profile">
-            <div className="avatar avatar-purple">
-              {session.name
-                .split(" ")
-                .map((part) => part[0])
-                .join("")
-                .slice(0, 2)
-                .toUpperCase()}
-            </div>
-            <div className="profile-info">
-              <strong>{session.name}</strong>
-              <span>{session.role}</span>
-            </div>
-            <button
-              type="button"
-              title="Log out"
-              aria-label="Log out"
-              onClick={handleLogout}
+          <button
+            type="button"
+            onClick={() => openPage("My Profile")}
+            style={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              padding: "12px",
+              marginBottom: "10px",
+              border: "1px solid #e9e7f1",
+              borderRadius: "10px",
+              background: activePage === "My Profile" ? "#f0edff" : "#fff",
+              cursor: "pointer",
+              textAlign: "left",
+            }}
+          >
+            <div
+              className="avatar avatar-purple"
               style={{
-                border: "none",
-                background: "transparent",
-                color: "#77758a",
-                cursor: "pointer",
-                padding: "6px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
               }}
             >
-              <LogOut size={18} />
-            </button>
-          </div>
+              {initials || "U"}
+            </div>
+
+            <div className="profile-info" style={{ flex: 1, minWidth: 0 }}>
+              <strong>{profile.name}</strong>
+              <span>{session.role}</span>
+            </div>
+
+            <Pencil size={15} color="#77758a" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "9px",
+              width: "100%",
+              padding: "10px",
+              border: "1px solid #e9e7f1",
+              borderRadius: "9px",
+              background: "#fff",
+              color: "#77758a",
+              cursor: "pointer",
+            }}
+          >
+            <LogOut size={17} />
+            Log Out
+          </button>
         </div>
       </aside>
 
@@ -391,6 +888,7 @@ function App() {
             >
               <Menu size={22} />
             </button>
+
             <div className="breadcrumb">
               Workspace <span>/</span>
               <strong>{activePage}</strong>
@@ -458,23 +956,38 @@ function App() {
 
             <NotificationCenter />
 
-            <div className="avatar avatar-purple top-avatar">
-              {session.name
-                .split(" ")
-                .map((part) => part[0])
-                .join("")
-                .slice(0, 2)
-                .toUpperCase()}
-            </div>
+            <button
+              type="button"
+              title="Open My Profile"
+              onClick={() => openPage("My Profile")}
+              style={{
+                border: "none",
+                background: "transparent",
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              <div className="avatar avatar-purple top-avatar">
+                {initials || "U"}
+              </div>
+            </button>
           </div>
         </header>
 
         {activePage === "Dashboard" ? (
           <Dashboard
-            userName={session.name}
+            userName={profile.name}
             onNavigate={openPage}
           />
-        ) : activePage === "Projects" && allowedPages.includes("Projects") ? (
+        ) : activePage === "My Profile" ? (
+          <ProfilePage
+            profile={profile}
+            role={session.role}
+            onSave={handleProfileSave}
+            onCancel={() => openPage("Dashboard")}
+          />
+        ) : activePage === "Projects" &&
+          allowedPages.includes("Projects") ? (
           <Projects />
         ) : activePage === "My Tasks" ? (
           <Tasks />
